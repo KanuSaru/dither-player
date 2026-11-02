@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>dither-player demo</title>
+    <style>
+      body { margin: 0; padding: 32px 16px; background: #0d0d0c; color: #e7e2d6; font: 16px/1.5 system-ui, sans-serif; }
+      main { max-width: 22rem; margin: 0 auto; display: grid; gap: 1.5rem; }
+      h1 { font-size: 1.25rem; margin: 0; }
+      .box { border: 1px solid #2b2a26; background: #131312; padding: 1rem; }
+      /* the player follows these */
+      dither-player { --dp-on-ink: #0d0d0c; --dp-accent: #7390ff; --dp-muted: #918c81; --dp-line: #2b2a26; }
+      .light { background: #f4f1ea; color: #1b1a17; }
+      .light dither-player { --dp-on-ink: #f4f1ea; --dp-muted: #6c675d; --dp-line: #d8d3c7; --dp-accent: #2a4bd7; }
+      label { font-size: .875rem; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>dither-player</h1>
+      <label><input type="checkbox" id="es" /> Español</label>
+
+      <div class="box">
+        <dither-player artist="dither-player" playlist="https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M">
+          <a href="demo-loop.mp3">Demo loop</a>
+          <a href="demo-loop.mp3?again">Demo loop, again</a>
+        </dither-player>
+      </div>
+
+      <div class="box light">
+        <dither-player>
+          <a href="demo-loop.mp3">Light, one track, no playlist</a>
+        </dither-player>
+      </div>
+    </main>
+    <script src="../dist/dither-player.js"></script>
+    <script>
+      document.getElementById("es").addEventListener("change", (e) => {
+        document.documentElement.lang = e.target.checked ? "es" : "en";
+      });
+    </script>
+  </body>
+</html>

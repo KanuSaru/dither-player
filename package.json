@@ -1,0 +1,61 @@
+{
+  "name": "dither-player",
+  "version": "1.0.0",
+  "description": "A small music player for personal sites: your own tracks with a 1-bit dithered visualizer, plus a tab for a playlist from Apple Music, Spotify, YouTube or SoundCloud. A custom element and a React component.",
+  "type": "module",
+  "main": "./src/index.js",
+  "types": "./src/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "default": "./src/index.js"
+    },
+    "./react": {
+      "types": "./src/react.d.ts",
+      "default": "./src/react.js"
+    },
+    "./dist/dither-player.js": "./dist/dither-player.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "src",
+    "dist"
+  ],
+  "sideEffects": [
+    "./src/browser.js",
+    "./dist/dither-player.js"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "build": "esbuild src/browser.js --bundle --format=iife --minify --target=es2020 --legal-comments=none --outfile=dist/dither-player.js"
+  },
+  "peerDependencies": {
+    "react": ">=18"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "esbuild": "^0.24.0"
+  },
+  "keywords": [
+    "music-player",
+    "audio-player",
+    "visualizer",
+    "dither",
+    "pixel-art",
+    "1-bit",
+    "indieweb",
+    "web-component",
+    "react"
+  ],
+  "author": "Erick Donado (https://github.com/KanuSaru)",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/KanuSaru/dither-player.git"
+  },
+  "homepage": "https://github.com/KanuSaru/dither-player#readme"
+}
