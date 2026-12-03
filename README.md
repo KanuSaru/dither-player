@@ -1,5 +1,7 @@
 # dither-player
 
+[![npm](https://img.shields.io/npm/v/dither-player)](https://www.npmjs.com/package/dither-player) [![tests](https://github.com/KanuSaru/dither-player/actions/workflows/tests.yml/badge.svg)](https://github.com/KanuSaru/dither-player/actions/workflows/tests.yml)
+
 A small music player for personal sites. Your own tracks play with a 1-bit dithered visualizer, and an optional second tab holds a playlist of songs you like from Apple Music, Spotify, YouTube or SoundCloud.
 
 - **A tag for any web page**: `<dither-player>`, one script, no build step. Works on Neocities, Nekoweb, GitHub Pages or anywhere else.
