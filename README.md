@@ -4,7 +4,7 @@
 
 English · [Español](README.es.md)
 
-Hear it: **[dither-player.erickdonado.com](https://dither-player.erickdonado.com)**
+Hear it: **[radio.erickdonado.com](https://radio.erickdonado.com)**
 
 A small music player for personal sites. Your own tracks play with a 1-bit dithered visualizer, and an optional second tab holds a playlist of songs you like from Apple Music, Spotify, YouTube or SoundCloud.
 
