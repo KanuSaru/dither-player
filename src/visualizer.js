@@ -14,6 +14,8 @@ function inkOf(el) {
  */
 export function createVisualizer(canvas, size) {
   const ctx = canvas.getContext("2d");
+  // some browsers (or privacy settings) give no 2D canvas: no bars, and the music still plays
+  if (!ctx) return { available: false, connect() {}, setRunning() {}, resize() {}, redraw() {}, destroy() {} };
   const still = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
   let analyser = null;
   let bins = new Uint8Array(0);
@@ -83,6 +85,7 @@ export function createVisualizer(canvas, size) {
   draw();
 
   return {
+    available: true,
     connect(node) {
       analyser = node;
       bins = new Uint8Array(node.frequencyBinCount);

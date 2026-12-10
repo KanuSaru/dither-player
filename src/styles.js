@@ -60,7 +60,9 @@ export const CSS = `
 export function injectStyles(el) {
   if (typeof document === "undefined") return;
   const root = el.getRootNode?.() ?? document;
-  const target = root instanceof Document ? root.head : root;
+  // a document puts it in its head (if it has one); a shadow root takes it itself. Checked by
+  // shape, not instanceof, which fails for a document from another frame.
+  const target = "head" in root ? root.head : root;
   if (!target || target.querySelector?.("style[data-dither-player]")) return;
   const style = document.createElement("style");
   style.setAttribute("data-dither-player", "");

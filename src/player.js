@@ -207,7 +207,7 @@ export function createPlayer(container, options = {}) {
 
     const has = tracks.length > 0;
     for (const el of [ui.viz, ui.now, ui.seek, ui.buttons]) el.hidden = !has;
-    ui.viz.hidden = !has || !opts.visualizer;
+    ui.viz.hidden = !has || !opts.visualizer || !viz.available;
     ui.empty.hidden = has;
     ui.empty.textContent = w.empty;
     ui.prev.hidden = ui.next.hidden = ui.list.hidden = tracks.length < 2;
@@ -252,7 +252,7 @@ export function createPlayer(container, options = {}) {
     if (!tracks.length) return;
     if (!audio.src) select(index, false);
     // the analyser can only be made after a click (the browser's rule for sound)
-    if (opts.visualizer && !audioCtx && typeof AudioContext !== "undefined" && allLocal(tracks)) {
+    if (opts.visualizer && viz.available && !audioCtx && typeof AudioContext !== "undefined" && allLocal(tracks)) {
       try {
         audioCtx = new AudioContext();
         const src = audioCtx.createMediaElementSource(audio);
