@@ -3,9 +3,13 @@ name: release
 # Pushing a version tag (v1.2.3) publishes that version to npm and makes a
 # GitHub release. npm trusts this workflow directly (trusted publishing), so
 # there is no npm token anywhere, and the package gets a provenance badge.
+# It can also be started by hand on a tag (scheduled-release.yml does this,
+# because a tag it pushes starts no workflows); on a branch it stops at the
+# first check.
 on:
   push:
     tags: ['v*']
+  workflow_dispatch:
 
 permissions:
   contents: read

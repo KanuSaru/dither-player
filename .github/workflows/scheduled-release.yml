@@ -1,0 +1,78 @@
+# Releases a version that was finished early, on a set day.
+#
+# From RELEASE_DAY on, each daily run looks for the open pull request from
+# RELEASE_BRANCH. Once its checks have passed, it merges it (a merge commit),
+# tags the merge vVERSION and starts the release and demo workflows. Then it
+# turns itself off. Before the day, or with no such pull request, it does nothing.
+#
+# Pushes made with the workflow's own token start no workflows, so the release
+# and demo runs are started by name. To release sooner, run this by hand from
+# the Actions tab with "now" ticked.
+name: scheduled release
+
+on:
+  schedule:
+    - cron: '23 15 * * *'
+  workflow_dispatch:
+    inputs:
+      now:
+        description: Release now, without waiting for the day
+        type: boolean
+        default: false
+
+env:
+  RELEASE_DAY: '2026-12-17'
+  RELEASE_BRANCH: 'release/1.2.0'
+  VERSION: '1.2.0'
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write       # merge and tag
+      pull-requests: write  # merge
+      actions: write        # start the release and demo runs, turn this off
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+    steps:
+      - name: Is it the day, and is the pull request ready?
+        id: ready
+        env:
+          NOW: ${{ inputs.now }}
+        run: |
+          if [ "$NOW" != "true" ] && [ "$(date -u +%F)" \< "$RELEASE_DAY" ]; then
+            echo "Waiting for $RELEASE_DAY."; exit 0
+          fi
+          pr=$(gh pr list --repo "$REPO" --head "$RELEASE_BRANCH" --state open --json number -q '.[0].number')
+          if [ -z "$pr" ]; then
+            echo "No open pull request from $RELEASE_BRANCH."; exit 0
+          fi
+          if ! gh pr checks "$pr" --repo "$REPO"; then
+            echo "::error::The checks on #$pr haven't passed. Nothing was merged."; exit 1
+          fi
+          echo "pr=$pr" >> "$GITHUB_OUTPUT"
+
+      - name: Merge it and tag the merge
+        if: steps.ready.outputs.pr
+        env:
+          PR: ${{ steps.ready.outputs.pr }}
+        run: |
+          gh pr merge "$PR" --repo "$REPO" --merge --delete-branch
+          sha=$(gh api "repos/$REPO/commits/main" -q .sha)
+          version=$(gh api "repos/$REPO/contents/package.json?ref=$sha" -q .content | base64 -d | jq -r .version)
+          if [ "$version" != "$VERSION" ]; then
+            echo "::error::main says $version, not $VERSION. Merged, but not tagged."; exit 1
+          fi
+          gh api "repos/$REPO/git/refs" -f ref="refs/tags/v$VERSION" -f sha="$sha" >/dev/null
+          echo "Merged #$PR as $sha and tagged it v$VERSION."
+
+      - name: Start the release and the demo
+        if: steps.ready.outputs.pr
+        run: |
+          gh workflow run release.yml --repo "$REPO" --ref "v$VERSION"
+          gh workflow run demo.yml --repo "$REPO" --ref main
+          gh workflow disable scheduled-release.yml --repo "$REPO"
