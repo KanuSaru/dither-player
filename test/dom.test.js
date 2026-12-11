@@ -77,3 +77,89 @@ test("without a 2D canvas the visualizer is left out and the player still works"
     fakeCanvas();
   }
 });
+
+test("the tabs follow the tab pattern: linked panels, one tab stop, arrow keys", () => {
+  const box = document.createElement("div");
+  document.body.append(box);
+  const p = createPlayer(box, { tracks: TRACKS, playlist: "https://open.spotify.com/playlist/abc" });
+  const $ = (s) => box.querySelector(s);
+  const mine = $('[data-tab="mine"]');
+  const faves = $('[data-tab="faves"]');
+  assert.equal($(`#${mine.getAttribute("aria-controls")}`), $('[data-panel="mine"]'));
+  assert.equal($('[data-panel="faves"]').getAttribute("aria-labelledby"), faves.id);
+  assert.equal($('[data-panel="mine"]').getAttribute("role"), "tabpanel");
+  assert.deepEqual([mine.tabIndex, faves.tabIndex], [0, -1], "only the chosen tab is a Tab stop");
+
+  const key = (k) => $(".dp-tabs").dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true }));
+  mine.focus();
+  key("ArrowRight");
+  assert.equal(faves.getAttribute("aria-selected"), "true");
+  assert.equal($('[data-panel="faves"]').hidden, false);
+  assert.equal(box.ownerDocument.activeElement, faves, "focus moves with it");
+  assert.deepEqual([mine.tabIndex, faves.tabIndex], [-1, 0]);
+  key("ArrowRight"); // wraps around
+  assert.equal(mine.getAttribute("aria-selected"), "true");
+  key("End");
+  assert.equal(faves.getAttribute("aria-selected"), "true");
+  key("Home");
+  assert.equal(mine.getAttribute("aria-selected"), "true");
+
+  // two players on a page get different ids
+  const other = document.createElement("div");
+  document.body.append(other);
+  const q = createPlayer(other, { tracks: TRACKS, playlist: "https://open.spotify.com/playlist/abc" });
+  assert.notEqual(other.querySelector('[data-tab="mine"]').id, mine.id);
+
+  // with only tracks there are no tabs, and the panel isn't a tab panel
+  p.update({ playlist: "" });
+  assert.equal($('[data-panel="mine"]').hasAttribute("role"), false);
+  p.destroy();
+  q.destroy();
+  box.remove();
+  other.remove();
+});
+
+test("one player at a time: starting one pauses the other, and the lock screen follows it", () => {
+  const handlers = [];
+  const session = { metadata: null, setActionHandler: (k, fn) => handlers.push([k, fn]) };
+  Object.defineProperty(navigator, "mediaSession", { value: session, configurable: true });
+  globalThis.MediaMetadata = class { constructor(m) { Object.assign(this, m); } };
+  try {
+    const make = (title) => {
+      const box = document.createElement("div");
+      document.body.append(box);
+      const p = createPlayer(box, { tracks: [{ title, src: `/music/${title}.mp3` }] });
+      // happy-dom has no sound: playing and pausing only fire their events
+      let paused = true;
+      Object.defineProperty(p.audio, "paused", { get: () => paused });
+      p.audio.play = async () => { paused = false; p.audio.dispatchEvent(new Event("play")); };
+      p.audio.pause = () => { if (!paused) { paused = true; p.audio.dispatchEvent(new Event("pause")); } };
+      return { p, box };
+    };
+    const a = make("first");
+    const b = make("second");
+    a.p.play();
+    assert.equal(a.p.state.playing, true);
+    assert.equal(session.metadata.title, "first");
+    b.p.play();
+    assert.equal(b.p.state.playing, true);
+    assert.equal(a.p.state.playing, false, "the first one stopped");
+    assert.equal(session.metadata.title, "second", "the lock screen shows the one playing");
+    const play = handlers.filter(([k]) => k === "play").at(-1)[1];
+    b.p.pause();
+    play(); // the lock screen's play button
+    assert.equal(b.p.state.playing, true, "and controls it");
+
+    handlers.length = 0;
+    a.p.destroy(); // not the one with the lock screen: leaves it alone
+    assert.deepEqual(handlers, []);
+    b.p.destroy();
+    assert.ok(handlers.length && handlers.every(([, fn]) => fn === null), "the one with it clears it");
+    assert.equal(session.metadata, null, "and its track's name");
+    a.box.remove();
+    b.box.remove();
+  } finally {
+    delete navigator.mediaSession;
+    delete globalThis.MediaMetadata;
+  }
+});

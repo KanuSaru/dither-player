@@ -102,6 +102,8 @@ dither-player {
 - **El reproductor de la playlist solo carga cuando un visitante lo abre**, así que los servicios no cargan scripts ni cookies en cada visita. Apple Music y Spotify reproducen canciones completas a sus propios suscriptores y avances a todos los demás; es su regla.
 - **El visualizador necesita los archivos en tu propio sitio.** Los navegadores silencian el audio de otros sitios cuando una página lo analiza, así que si alguna pista vive en otro lado, el reproductor suena sin visualizador.
 - **Las teclas multimedia y las pantallas de bloqueo** funcionan: reproducir, pausar, anterior, siguiente.
+- **Suena un reproductor a la vez.** Con varios en una página, al arrancar uno se pausan los demás, y la pantalla de bloqueo sigue al que está sonando.
+- **Las pestañas funcionan con el teclado:** Tab llega a la elegida, y las flechas, Inicio y Fin cambian entre ellas.
 - Respeta `prefers-reduced-motion`: las barras se quedan quietas.
 - Comparte solo música sobre la que tengas los derechos.
 

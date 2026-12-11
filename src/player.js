@@ -45,6 +45,11 @@ const allLocal = (list) =>
     }
   });
 
+// Only one player sounds at a time: the one that starts playing pauses the others, and
+// takes over the lock-screen controls (the page has only one set).
+let active = null;
+let ids = 0;
+
 const sameTracks = (a, b) =>
   a.length === b.length && a.every((t, i) => t.src === b[i].src && t.title === b[i].title && t.artist === b[i].artist);
 
@@ -61,6 +66,8 @@ export function createPlayer(container, options = {}) {
   let embedOpen = false;
   let audioCtx = null;
   let destroyed = false;
+  const me = {};
+  const id = `dp${++ids}`;
 
   injectStyles(container);
   const root = document.createElement("div");
@@ -68,10 +75,10 @@ export function createPlayer(container, options = {}) {
   root.setAttribute("role", "region");
   root.innerHTML = `
     <div class="dp-tabs" role="tablist">
-      <button type="button" role="tab" data-tab="mine"></button>
-      <button type="button" role="tab" data-tab="faves"></button>
+      <button type="button" role="tab" data-tab="mine" id="${id}-tab-mine" aria-controls="${id}-mine"></button>
+      <button type="button" role="tab" data-tab="faves" id="${id}-tab-faves" aria-controls="${id}-faves"></button>
     </div>
-    <div class="dp-panel" role="tabpanel" data-panel="mine">
+    <div class="dp-panel" data-panel="mine" id="${id}-mine">
       <div class="dp-viz"><canvas aria-hidden="true"></canvas></div>
       <div class="dp-now"><p class="dp-title"></p><p class="dp-time"></p></div>
       <input class="dp-seek" type="range" min="0" max="0" step="0.1" value="0">
@@ -83,7 +90,7 @@ export function createPlayer(container, options = {}) {
       <ol class="dp-list"></ol>
       <p class="dp-note dp-empty"></p>
     </div>
-    <div class="dp-panel" role="tabpanel" data-panel="faves"></div>`;
+    <div class="dp-panel" data-panel="faves" id="${id}-faves"></div>`;
   container.appendChild(root);
 
   const $ = (sel) => root.querySelector(sel);
@@ -198,8 +205,19 @@ export function createPlayer(container, options = {}) {
     ui.tabs.hidden = !both;
     ui.tabMine.textContent = w.mine;
     ui.tabFaves.textContent = w.faves;
-    ui.tabMine.setAttribute("aria-selected", String(tab === "mine"));
-    ui.tabFaves.setAttribute("aria-selected", String(tab === "faves"));
+    // the tab pattern: the chosen tab is the one in the Tab order, the arrows move between them
+    for (const [b, name, panel] of [[ui.tabMine, "mine", ui.mine], [ui.tabFaves, "faves", ui.faves]]) {
+      b.setAttribute("aria-selected", String(tab === name));
+      b.tabIndex = tab === name ? 0 : -1;
+      // with a single panel there are no tabs, so it isn't a tab panel either
+      if (both) {
+        panel.setAttribute("role", "tabpanel");
+        panel.setAttribute("aria-labelledby", b.id);
+      } else {
+        panel.removeAttribute("role");
+        panel.removeAttribute("aria-labelledby");
+      }
+    }
     // with only a playlist, it's the whole player; with only tracks, the tab is hidden
     const showMine = both ? tab === "mine" : tracks.length > 0 || !opts.playlist;
     ui.mine.hidden = !showMine;
@@ -229,6 +247,7 @@ export function createPlayer(container, options = {}) {
   // ---- playing
 
   function setMeta() {
+    if (active && active !== me) return; // another player has the lock screen
     const t = tracks[index];
     if (!t || typeof navigator === "undefined" || !("mediaSession" in navigator)) return;
     try {
@@ -277,6 +296,16 @@ export function createPlayer(container, options = {}) {
   const on = (el, type, fn) => el.addEventListener(type, fn);
   on(ui.tabMine, "click", () => ((tab = "mine"), render()));
   on(ui.tabFaves, "click", () => ((tab = "faves"), render()));
+  on(ui.tabs, "keydown", (e) => {
+    const order = ["mine", "faves"];
+    const at = order.indexOf(tab);
+    const to = { ArrowRight: at + 1, ArrowLeft: at - 1, Home: 0, End: order.length - 1 }[e.key];
+    if (to === undefined) return;
+    e.preventDefault();
+    tab = order[(to + order.length) % order.length];
+    render();
+    (tab === "mine" ? ui.tabMine : ui.tabFaves).focus();
+  });
   on(ui.toggle, "click", toggle);
   on(ui.prev, "click", () => select(index - 1));
   on(ui.next, "click", () => select(index + 1));
@@ -288,6 +317,9 @@ export function createPlayer(container, options = {}) {
   on(audio, "loadedmetadata", renderTime);
   on(audio, "durationchange", renderTime);
   on(audio, "play", () => {
+    if (active && active !== me) active.pause();
+    active = me;
+    claimSession();
     viz.setRunning(true);
     render();
   });
@@ -307,13 +339,21 @@ export function createPlayer(container, options = {}) {
     previoustrack: () => select(index - 1),
     nexttrack: () => select(index + 1),
   };
-  for (const [k, fn] of Object.entries(handlers)) {
-    try {
-      session?.setActionHandler(k, fn);
-    } catch {
-      /* action not supported */
+  const setHandlers = (on) => {
+    for (const [k, fn] of Object.entries(handlers)) {
+      try {
+        session?.setActionHandler(k, on ? fn : null);
+      } catch {
+        /* action not supported */
+      }
     }
+  };
+  // the lock-screen controls follow the player that's playing
+  function claimSession() {
+    setMeta();
+    setHandlers(true);
   }
+  me.pause = () => audio.pause();
 
   // page language changes (a language switch) update the words
   const langWatch =
@@ -386,12 +426,11 @@ export function createPlayer(container, options = {}) {
       viz.destroy();
       langWatch?.disconnect();
       audioCtx?.close?.();
-      for (const k of Object.keys(handlers)) {
-        try {
-          session?.setActionHandler(k, null);
-        } catch {
-          /* ignore */
-        }
+      // only clear the lock-screen controls if they're this player's
+      if (active === me) {
+        active = null;
+        setHandlers(false);
+        if (session) session.metadata = null; // nor its track's name
       }
       root.remove();
     },

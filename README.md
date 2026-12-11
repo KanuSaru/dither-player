@@ -102,6 +102,8 @@ dither-player {
 - **The playlist's player only loads when a visitor opens it**, so the services don't load scripts or cookies on every page view. Apple Music and Spotify play full songs to their own members and previews to everyone else; that's their rule.
 - **The visualizer needs the files on your own site.** Browsers mute audio from other sites when a page analyses it, so if any track lives elsewhere, the player plays without the visualizer.
 - **Media keys and lock screens** work: play, pause, previous, next.
+- **One player sounds at a time.** With several on a page, starting one pauses the others, and the lock screen follows the one playing.
+- **The tabs work from the keyboard:** Tab reaches the chosen one, and the arrow keys, Home and End switch between them.
 - It respects `prefers-reduced-motion`: the bars stay still.
 - Only share music you have the rights to.
 
