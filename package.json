@@ -1,6 +1,6 @@
 {
   "name": "dither-player",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "A small music player for personal sites: your own tracks with a 1-bit dithered visualizer, plus a tab for a playlist from Apple Music, Spotify, YouTube or SoundCloud. A custom element and a React component.",
   "type": "module",
   "main": "./src/index.js",
