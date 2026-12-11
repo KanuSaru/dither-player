@@ -35,6 +35,9 @@ Las pistas son enlaces normales, así que sin JavaScript la página igual las li
 | `tab` | `mine` o `faves`, la pestaña con la que abre |
 | `visualizer` | `false` para ocultarlo |
 | `pixel-size`, `bars` | Tamaño de píxel del visualizador (por defecto 3) y su altura en sus píxeles (por defecto 12) |
+| `modes` | Agrega botones de aleatorio y repetir (repetir pasa por: apagado, todas, esta pista) |
+| `shuffle`, `repeat` | Empieza en orden aleatorio; `repeat="all"` o `repeat="one"`. Funcionan con o sin los botones |
+| `remember` | Vuelve a la misma pista y al mismo momento al recargar. `remember="radio"` le pone nombre a la memoria, así sobrevive a cambios en la lista de pistas |
 | `label-…` | Cualquiera de las palabras, por ejemplo `label-faves="Canciones que me gustan"`, `label-faves-text="Lo que más escucho."` |
 
 ## React
@@ -74,12 +77,18 @@ player.destroy();
 | `tracks` | `[]` | `{ title, src, artist? }`, en orden. Archivos en tu propio sitio. |
 | `playlist` | `""` | Enlace para compartir de Apple Music, Spotify, YouTube (playlist) o SoundCloud |
 | `lang` | idioma de la página | `"en"` o `"es"` (los demás quedan en inglés) |
-| `labels` | | Reemplaza palabras: `region mine faves play pause prev next seek empty noPlaylist favesText favesTitle load loadNote`. `{x}` es el nombre del servicio. |
+| `labels` | | Reemplaza palabras: `region mine faves play pause prev next shuffle repeat repeatAll repeatOne seek empty noPlaylist favesText favesTitle load loadNote`. `{x}` es el nombre del servicio. |
 | `artist` | `""` | Para las pantallas de bloqueo |
 | `visualizer` | `true` | |
 | `pixelSize` | `3` | Píxeles de pantalla por píxel del visualizador |
 | `bars` | `12` | Altura del visualizador |
 | `tab` | `"mine"` si hay pistas | |
+| `modes` | `false` | Botones de aleatorio y repetir |
+| `shuffle` | `false` | |
+| `repeat` | `"off"` | `"all"` o `"one"` |
+| `remember` | `false` | `true`, o un nombre para la memoria |
+
+`state` también dice `shuffle` y `repeat`.
 
 ## Aspecto
 
@@ -102,6 +111,8 @@ dither-player {
 - **El reproductor de la playlist solo carga cuando un visitante lo abre**, así que los servicios no cargan scripts ni cookies en cada visita. Apple Music y Spotify reproducen canciones completas a sus propios suscriptores y avances a todos los demás; es su regla.
 - **El visualizador necesita los archivos en tu propio sitio.** Los navegadores silencian el audio de otros sitios cuando una página lo analiza, así que si alguna pista vive en otro lado, el reproductor suena sin visualizador.
 - **Las teclas multimedia y las pantallas de bloqueo** funcionan: reproducir, pausar, anterior, siguiente.
+- **El aleatorio toca cada pista una vez por ronda**, nunca la misma dos veces seguidas, y "anterior" vuelve por donde viniste.
+- **`remember` guarda el lugar solo en este navegador** (localStorage), y lo guarda cada pocos segundos mientras suena. Nunca reproduce solo al recargar. También vuelven los ajustes de los botones de aleatorio y repetir; sin los botones, mandan los `shuffle` y `repeat` de la página.
 - **Suena un reproductor a la vez.** Con varios en una página, al arrancar uno se pausan los demás, y la pantalla de bloqueo sigue al que está sonando.
 - **Las pestañas funcionan con el teclado:** Tab llega a la elegida, y las flechas, Inicio y Fin cambian entre ellas.
 - Respeta `prefers-reduced-motion`: las barras se quedan quietas.

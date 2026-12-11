@@ -28,6 +28,17 @@ export interface PlayerOptions {
   bars?: number;
   /** Tab to open on. Default: "mine" when there are tracks. */
   tab?: "mine" | "faves" | null;
+  /** Show the shuffle and repeat buttons. Default false. */
+  modes?: boolean;
+  /** Play the tracks in a random order. Default false. */
+  shuffle?: boolean;
+  /** After the last track, start again ("all"), or play the same track again ("one"). Default "off". */
+  repeat?: "off" | "all" | "one";
+  /**
+   * Come back to the same track and moment after a reload (kept in this browser's localStorage).
+   * A string names the memory, so it survives changes to the track list. Default false.
+   */
+  remember?: boolean | string;
 }
 
 export interface PlayerState {
@@ -36,6 +47,8 @@ export interface PlayerState {
   track: Track | null;
   time: number;
   duration: number;
+  shuffle: boolean;
+  repeat: "off" | "all" | "one";
 }
 
 export interface PlayerController {

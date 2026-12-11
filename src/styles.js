@@ -45,6 +45,11 @@ export const CSS = `
 .dp-buttons button.dp-main svg{color:${ON_INK}}
 .dp-buttons button:hover{border-color:${ACCENT}}
 .dp-buttons svg{width:13px;height:13px}
+.dp-modes{display:flex;gap:.4rem;margin-left:auto}
+.dp-modes button{position:relative;color:${MUTED}}
+.dp-modes button[aria-pressed=true]{color:${INK};border-color:${INK}}
+.dp-one{position:absolute;right:2px;bottom:1px;font:700 9px/1 ${MONO};display:none}
+.dp-modes button[data-mode=one] .dp-one{display:block}
 .dp-list{margin:0;padding:.35rem 0 0;list-style:none;display:grid;border-top:1px dashed ${LINE}}
 .dp-list button{width:100%;text-align:left;font-size:.875em;color:${MUTED};background:none;border:0;padding:.15rem 0}
 .dp-list button[aria-current=true]{color:inherit}
