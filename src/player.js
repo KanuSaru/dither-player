@@ -16,6 +16,10 @@ const DEFAULTS = {
   pixelSize: 3, // screen pixels per visualizer pixel
   bars: 12, // visualizer height, in its own pixels
   tab: null, // "mine" | "faves" to open on; null = mine if there are tracks
+  modes: false, // show the shuffle and repeat buttons
+  shuffle: false,
+  repeat: "off", // "off" | "all" | "one"
+  remember: false, // true (or a name) = come back to the same track and moment after a reload
 };
 
 // pixel icons on a 9×9 grid
@@ -24,7 +28,11 @@ const ICONS = {
   pause: "M1 0h2v9H1zM5 0h2v9H5z",
   prev: "M0 0h2v9H0zM6 0h1v9H6V8H5V7H4V6H3V3h1V2h1V1h1z",
   next: "M7 0h2v9H7zM1 0h1v1h1v1h1v1h1v3H4v1H3v1H2v1H1z",
+  shuffle: "M7 0h1v1H7zM0 1h2v1H0zM7 1h2v1H7zM2 2h1v1H2zM6 2h2v1H6zM3 3h1v1H3zM5 3h1v1H5zM4 4h1v1H4zM3 5h1v1H3zM5 5h1v1H5zM2 6h1v1H2zM6 6h2v1H6zM0 7h2v1H0zM7 7h2v1H7zM7 8h1v1H7z",
+  repeat: "M6 0h1v1H6zM0 1h8v1H0zM0 2h1v5H0zM6 2h1v1H6zM8 2h1v5H8zM2 6h1v1H2zM1 7h8v1H1zM2 8h1v1H2z",
 };
+const REPEATS = ["off", "all", "one"];
+const cleanRepeat = (r) => (REPEATS.includes(r) ? r : "off");
 const icon = (d) =>
   `<svg viewBox="0 0 9 9" aria-hidden="true" shape-rendering="crispEdges" fill="currentColor"><path d="${d}"/></svg>`;
 
@@ -50,6 +58,31 @@ const allLocal = (list) =>
 let active = null;
 let ids = 0;
 
+/** A new order for shuffle: `first` (if given) leads, the rest at random. */
+function shuffled(n, first) {
+  const rest = [...Array(n).keys()].filter((i) => i !== first);
+  for (let i = rest.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [rest[i], rest[j]] = [rest[j], rest[i]];
+  }
+  return first == null || first < 0 ? rest : [first, ...rest];
+}
+
+/** Where `remember` keeps its place: one entry per player, named or made from its tracks. */
+function memoryKey(remember, tracks) {
+  const text = typeof remember === "string" && remember ? remember : tracks.map((t) => t.src).join("|");
+  let h = 5381;
+  for (let i = 0; i < text.length; i++) h = ((h * 33) ^ text.charCodeAt(i)) >>> 0;
+  return `dither-player:${h.toString(36)}`;
+}
+function storage() {
+  try {
+    return typeof localStorage === "undefined" ? null : localStorage;
+  } catch {
+    return null; // blocked (private modes, sandboxed frames)
+  }
+}
+
 const sameTracks = (a, b) =>
   a.length === b.length && a.every((t, i) => t.src === b[i].src && t.title === b[i].title && t.artist === b[i].artist);
 
@@ -64,6 +97,10 @@ export function createPlayer(container, options = {}) {
   let index = 0;
   let tab = opts.tab || (tracks.length || !opts.playlist ? "mine" : "faves");
   let embedOpen = false;
+  let shuffle = !!opts.shuffle;
+  let repeat = cleanRepeat(opts.repeat);
+  let order = []; // the play order: 0, 1, 2… or shuffled
+  let lastRound = null; // with shuffle, the order before this one, so "previous" can go back into it
   let audioCtx = null;
   let destroyed = false;
   const me = {};
@@ -86,6 +123,10 @@ export function createPlayer(container, options = {}) {
         <button type="button" data-act="prev">${icon(ICONS.prev)}</button>
         <button type="button" data-act="toggle" class="dp-main"></button>
         <button type="button" data-act="next">${icon(ICONS.next)}</button>
+        <span class="dp-modes">
+          <button type="button" data-act="shuffle">${icon(ICONS.shuffle)}</button>
+          <button type="button" data-act="repeat">${icon(ICONS.repeat)}<span class="dp-one" aria-hidden="true">1</span></button>
+        </span>
       </div>
       <ol class="dp-list"></ol>
       <p class="dp-note dp-empty"></p>
@@ -107,6 +148,9 @@ export function createPlayer(container, options = {}) {
     prev: $('[data-act="prev"]'),
     toggle: $('[data-act="toggle"]'),
     next: $('[data-act="next"]'),
+    modes: $(".dp-modes"),
+    shuffle: $('[data-act="shuffle"]'),
+    repeat: $('[data-act="repeat"]'),
     list: $(".dp-list"),
     empty: $(".dp-empty"),
     now: $(".dp-now"),
@@ -234,6 +278,14 @@ export function createPlayer(container, options = {}) {
     ui.toggle.setAttribute("aria-label", audio.paused ? w.play : w.pause);
     ui.toggle.innerHTML = icon(audio.paused ? ICONS.play : ICONS.pause);
     ui.seek.setAttribute("aria-label", w.seek);
+    ui.modes.hidden = !opts.modes;
+    ui.shuffle.hidden = tracks.length < 2;
+    ui.shuffle.setAttribute("aria-label", w.shuffle);
+    ui.shuffle.setAttribute("aria-pressed", String(shuffle));
+    // one button goes off → all → one; with a single track, "all" is the same as "one"
+    ui.repeat.setAttribute("aria-label", repeat === "one" ? w.repeatOne : repeat === "all" ? w.repeatAll : w.repeat);
+    ui.repeat.setAttribute("aria-pressed", String(repeat !== "off"));
+    ui.repeat.dataset.mode = repeat;
 
     const t = tracks[index];
     ui.title.textContent = t ? t.title || "" : "";
@@ -257,11 +309,47 @@ export function createPlayer(container, options = {}) {
     }
   }
 
+  /** Makes the play order again (shuffle turned on or off, tracks changed), keeping the current track. */
+  function reorder() {
+    order = shuffle ? shuffled(tracks.length, tracks.length ? index : null) : [...tracks.keys()];
+    lastRound = null;
+  }
+
+  /**
+   * The track `step` places away in the play order, or -1 at the end of it when `stop` is
+   * true (the last track ended without repeat). Shuffle deals a new order after each round.
+   */
+  function stepFrom(step, stop) {
+    const at = order.indexOf(index);
+    const to = at + step;
+    if (to < 0 && shuffle && lastRound) {
+      [order, lastRound] = [lastRound, null];
+      return order[order.length - 1];
+    }
+    if (to >= order.length && shuffle) {
+      if (stop && repeat === "off") return -1;
+      lastRound = order;
+      order = shuffled(tracks.length);
+      if (order[0] === index && order.length > 1) order.push(order.shift()); // never the same track twice in a row
+      return order[0];
+    }
+    if (stop && to >= order.length && repeat === "off") return -1;
+    return order[((to % order.length) + order.length) % order.length];
+  }
+
+  let loaded = ""; // the file the <audio> has
+  const load = (src) => {
+    loaded = src;
+    audio.src = src;
+  };
+
   function select(i, play) {
     if (!tracks.length) return;
     index = ((i % tracks.length) + tracks.length) % tracks.length;
     const keep = play ?? !audio.paused;
-    audio.src = tracks[index].src;
+    waiting = jumpTo = null; // a track picked by hand wins over a remembered place
+    touched = true;
+    load(tracks[index].src);
     setMeta();
     render();
     if (keep) start();
@@ -307,8 +395,22 @@ export function createPlayer(container, options = {}) {
     (tab === "mine" ? ui.tabMine : ui.tabFaves).focus();
   });
   on(ui.toggle, "click", toggle);
-  on(ui.prev, "click", () => select(index - 1));
-  on(ui.next, "click", () => select(index + 1));
+  on(ui.prev, "click", () => select(stepFrom(-1)));
+  on(ui.next, "click", () => select(stepFrom(1)));
+  on(ui.shuffle, "click", () => {
+    takeOver();
+    shuffle = !shuffle;
+    reorder();
+    save();
+    render();
+  });
+  on(ui.repeat, "click", () => {
+    takeOver();
+    const cycle = tracks.length > 1 ? REPEATS : ["off", "one"];
+    repeat = cycle[(cycle.indexOf(repeat) + 1) % cycle.length];
+    save();
+    render();
+  });
   on(ui.seek, "input", () => {
     audio.currentTime = Number(ui.seek.value);
     renderTime();
@@ -325,19 +427,27 @@ export function createPlayer(container, options = {}) {
   });
   on(audio, "pause", () => {
     viz.setRunning(false);
+    save();
     render();
   });
   on(audio, "ended", () => {
-    if (tracks.length > 1 && index < tracks.length - 1) select(index + 1, true);
-    else if (tracks.length > 1) select(0, false); // back to the start, stopped
+    if (repeat === "one" || (repeat === "all" && tracks.length === 1)) {
+      audio.currentTime = 0;
+      start();
+      return;
+    }
+    if (tracks.length < 2) return;
+    const to = stepFrom(1, true);
+    if (to >= 0) select(to, true);
+    else select(order[0], false); // back to the start, stopped
   });
 
   const session = typeof navigator !== "undefined" && "mediaSession" in navigator ? navigator.mediaSession : null;
   const handlers = {
     play: () => start(),
     pause: () => audio.pause(),
-    previoustrack: () => select(index - 1),
-    nexttrack: () => select(index + 1),
+    previoustrack: () => select(stepFrom(-1)),
+    nexttrack: () => select(stepFrom(1)),
   };
   const setHandlers = (on) => {
     for (const [k, fn] of Object.entries(handlers)) {
@@ -355,6 +465,72 @@ export function createPlayer(container, options = {}) {
   }
   me.pause = () => audio.pause();
 
+  // ---- remember: the track, the moment in it, and the modes, kept in this browser
+
+  let memory = opts.remember ? memoryKey(opts.remember, tracks) : null;
+  let lastSave = 0;
+  // A remembered place waits for its track (links can arrive after the player is made),
+  // then for the track's length, before the jump. Until then it's what gets saved.
+  let waiting = null;
+  let jumpTo = null;
+  let touched = false; // the visitor has played, picked a track or pressed a mode: theirs wins from then on
+  function takeOver() {
+    touched = true;
+    waiting = null;
+  }
+  function save() {
+    if (!memory || !tracks.length || destroyed || waiting) return; // never over a place not restored yet
+    lastSave = Date.now();
+    const time = jumpTo ?? Math.floor(audio.currentTime);
+    try {
+      storage()?.setItem(memory, JSON.stringify({ src: tracks[index].src, time, shuffle, repeat }));
+    } catch {
+      /* full or blocked */
+    }
+  }
+  /** Reads the place kept under the current memory, and goes there if its track is listed. */
+  function recall() {
+    waiting = jumpTo = null;
+    if (!memory) return false;
+    let saved = null;
+    try {
+      saved = JSON.parse(storage()?.getItem(memory) || "null");
+    } catch {
+      /* not ours */
+    }
+    if (!saved || typeof saved !== "object" || typeof saved.src !== "string") return false;
+    // modes come back only where the buttons show, so a page's own settings aren't overridden
+    if (opts.modes) {
+      if (typeof saved.shuffle === "boolean") shuffle = saved.shuffle;
+      repeat = cleanRepeat(saved.repeat ?? repeat);
+    }
+    waiting = saved;
+    return restore();
+  }
+  /** Goes to the waiting place once its track is in the list. True if it moved there. */
+  function restore() {
+    if (!waiting) return false;
+    const found = tracks.findIndex((t) => t.src === waiting.src);
+    if (found < 0) return false;
+    const time = Number(waiting.time);
+    waiting = null;
+    index = found;
+    jumpTo = Number.isFinite(time) && time > 0 ? time : null;
+    return true;
+  }
+  function tryJump(known = audio.readyState >= 1) {
+    if (jumpTo == null || !known) return; // the length isn't known yet
+    if (audio.currentTime < 1 && jumpTo < (audio.duration || Infinity) - 1) audio.currentTime = jumpTo;
+    jumpTo = null;
+    renderTime();
+  }
+  on(audio, "loadedmetadata", () => tryJump(true));
+  // pressing play means the visitor has taken over
+  on(audio, "play", takeOver);
+  on(audio, "timeupdate", () => Date.now() - lastSave > 5000 && !audio.paused && save());
+  const onLeave = () => save();
+  if (typeof addEventListener !== "undefined") addEventListener("pagehide", onLeave);
+
   // page language changes (a language switch) update the words
   const langWatch =
     typeof MutationObserver !== "undefined"
@@ -367,10 +543,13 @@ export function createPlayer(container, options = {}) {
       : null;
   langWatch?.observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
 
+  recall();
+  reorder();
   renderList();
   if (tracks.length) {
-    audio.src = tracks[0].src;
+    load(tracks[index].src);
     setMeta();
+    tryJump();
   }
   renderFaves();
   render();
@@ -379,11 +558,19 @@ export function createPlayer(container, options = {}) {
     /** Change any option; the rest keep their values. A playing track keeps playing if it's still listed. */
     update(next = {}) {
       if (destroyed) return;
+      const before = opts;
       const prevPlaylist = opts.playlist;
       opts = { ...opts, ...next };
       let nextTracks = (opts.tracks || []).filter((t) => t && t.src);
       // once the visualizer is connected, tracks from other sites would play silent
       if (audioCtx && !allLocal(nextTracks)) nextTracks = nextTracks.filter((t) => allLocal([t]));
+      // only a change to the option itself overrides what the buttons set
+      if ("shuffle" in next && !!next.shuffle !== !!before.shuffle) {
+        shuffle = !!next.shuffle;
+        reorder();
+      }
+      if ("repeat" in next && cleanRepeat(next.repeat) !== cleanRepeat(before.repeat)) repeat = cleanRepeat(next.repeat);
+      let moved = false;
       if (!sameTracks(tracks, nextTracks)) {
         const current = tracks[index]?.src;
         tracks = nextTracks;
@@ -394,9 +581,34 @@ export function createPlayer(container, options = {}) {
           index = 0;
           audio.pause();
           audio.removeAttribute("src");
-          if (tracks.length) audio.src = tracks[0].src;
+          loaded = "";
+          jumpTo = null; // that moment was in a track that's gone
+          if (tracks.length) load(tracks[0].src);
           setMeta();
         }
+        reorder();
+        moved = restore(); // a remembered place whose track just arrived
+      }
+      const nextMemory = opts.remember ? memoryKey(opts.remember, tracks) : null;
+      if (nextMemory !== memory) {
+        memory = nextMemory;
+        if (touched || !audio.paused) {
+          // the visitor is already listening: keep what they're on, under the new name
+          waiting = null;
+          save();
+        } else {
+          moved = recall() || moved;
+          reorder();
+        }
+      }
+      if (moved) {
+        reorder();
+        if (loaded !== tracks[index].src) {
+          audio.pause();
+          load(tracks[index].src);
+          setMeta();
+        }
+        tryJump();
       }
       if (opts.playlist !== prevPlaylist) embedOpen = false;
       if (next.tab) tab = next.tab;
@@ -415,12 +627,16 @@ export function createPlayer(container, options = {}) {
         track: tracks[index] ?? null,
         time: audio.currentTime,
         duration: Number.isFinite(audio.duration) ? audio.duration : 0,
+        shuffle,
+        repeat,
       };
     },
     /** The <audio> element, for anything not covered here. */
     audio,
     destroy() {
+      save();
       destroyed = true;
+      if (typeof removeEventListener !== "undefined") removeEventListener("pagehide", onLeave);
       audio.pause();
       audio.removeAttribute("src");
       viz.destroy();

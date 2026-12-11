@@ -35,6 +35,9 @@ The tracks are ordinary links, so without JavaScript the page still lists them a
 | `tab` | `mine` or `faves`, the tab to open on |
 | `visualizer` | `false` to hide it |
 | `pixel-size`, `bars` | Visualizer pixel size (default 3) and height in its pixels (default 12) |
+| `modes` | Adds shuffle and repeat buttons (repeat goes off, all, this track) |
+| `shuffle`, `repeat` | Start shuffled; `repeat="all"` or `repeat="one"`. They work with or without the buttons |
+| `remember` | Come back to the same track and moment after a reload. `remember="radio"` names the memory, so it survives changes to the track list |
 | `label-…` | Any of the words, e.g. `label-faves="Songs I like"`, `label-faves-text="On repeat lately."` |
 
 ## React
@@ -74,12 +77,18 @@ player.destroy();
 | `tracks` | `[]` | `{ title, src, artist? }`, in order. Files on your own site. |
 | `playlist` | `""` | Apple Music, Spotify, YouTube (playlist) or SoundCloud share link |
 | `lang` | page language | `"en"` or `"es"` (others fall back to English) |
-| `labels` | | Replace words: `region mine faves play pause prev next seek empty noPlaylist favesText favesTitle load loadNote`. `{x}` is the service's name. |
+| `labels` | | Replace words: `region mine faves play pause prev next shuffle repeat repeatAll repeatOne seek empty noPlaylist favesText favesTitle load loadNote`. `{x}` is the service's name. |
 | `artist` | `""` | For lock screens |
 | `visualizer` | `true` | |
 | `pixelSize` | `3` | Screen pixels per visualizer pixel |
 | `bars` | `12` | Visualizer height |
 | `tab` | `"mine"` if there are tracks | |
+| `modes` | `false` | Shuffle and repeat buttons |
+| `shuffle` | `false` | |
+| `repeat` | `"off"` | `"all"` or `"one"` |
+| `remember` | `false` | `true`, or a name for the memory |
+
+`state` also says `shuffle` and `repeat`.
 
 ## Looks
 
@@ -102,6 +111,8 @@ dither-player {
 - **The playlist's player only loads when a visitor opens it**, so the services don't load scripts or cookies on every page view. Apple Music and Spotify play full songs to their own members and previews to everyone else; that's their rule.
 - **The visualizer needs the files on your own site.** Browsers mute audio from other sites when a page analyses it, so if any track lives elsewhere, the player plays without the visualizer.
 - **Media keys and lock screens** work: play, pause, previous, next.
+- **Shuffle plays every track once per round**, never the same one twice in a row, and previous goes back the way you came.
+- **`remember` keeps the place in this browser only** (localStorage), and saves it every few seconds while playing. It never plays on its own after the reload. The shuffle and repeat buttons' settings come back too; without the buttons, the page's own `shuffle` and `repeat` win.
 - **One player sounds at a time.** With several on a page, starting one pauses the others, and the lock screen follows the one playing.
 - **The tabs work from the keyboard:** Tab reaches the chosen one, and the arrow keys, Home and End switch between them.
 - It respects `prefers-reduced-motion`: the bars stay still.

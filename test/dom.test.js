@@ -163,3 +163,255 @@ test("one player at a time: starting one pauses the other, and the lock screen f
     delete globalThis.MediaMetadata;
   }
 });
+
+// a player whose audio only fires its events (happy-dom has no sound)
+function quiet(options) {
+  const box = document.createElement("div");
+  document.body.append(box);
+  const p = createPlayer(box, options);
+  let paused = true;
+  let time = 0;
+  Object.defineProperty(p.audio, "paused", { get: () => paused, configurable: true });
+  Object.defineProperty(p.audio, "currentTime", { get: () => time, set: (v) => (time = v), configurable: true });
+  Object.defineProperty(p.audio, "duration", { get: () => 200, configurable: true });
+  p.audio.play = async () => { paused = false; p.audio.dispatchEvent(new Event("play")); };
+  p.audio.pause = () => { if (!paused) { paused = true; p.audio.dispatchEvent(new Event("pause")); } };
+  const end = () => { paused = true; p.audio.dispatchEvent(new Event("ended")); };
+  const $ = (s) => box.querySelector(s);
+  return { p, box, end, $, done: () => { p.destroy(); box.remove(); } };
+}
+const FIVE = ["a", "b", "c", "d", "e"].map((t) => ({ title: t, src: `/music/${t}.mp3` }));
+
+test("modes: the buttons are opt-in, and repeat goes off, all, one", () => {
+  let q = quiet({ tracks: FIVE });
+  assert.equal(q.$(".dp-modes").hidden, true, "players already out there look the same");
+  q.done();
+
+  q = quiet({ tracks: FIVE, modes: true });
+  const repeat = q.$('[data-act="repeat"]');
+  assert.equal(q.$(".dp-modes").hidden, false);
+  assert.equal(repeat.getAttribute("aria-pressed"), "false");
+  const seen = [];
+  for (let i = 0; i < 3; i++) {
+    repeat.click();
+    seen.push(`${q.p.state.repeat}:${repeat.getAttribute("aria-label")}:${repeat.getAttribute("aria-pressed")}`);
+  }
+  assert.deepEqual(seen, ["all:Repeat all:true", "one:Repeat this track:true", "off:Repeat:false"]);
+  q.done();
+
+  q = quiet({ tracks: FIVE.slice(0, 1), modes: true });
+  assert.equal(q.$('[data-act="shuffle"]').hidden, true, "nothing to shuffle with one track");
+  q.$('[data-act="repeat"]').click();
+  assert.equal(q.p.state.repeat, "one", "with one track, repeat is on or off");
+  q.done();
+});
+
+test("repeat: the end of a track or of the list", () => {
+  let q = quiet({ tracks: FIVE, repeat: "one" });
+  q.p.select(2);
+  q.p.audio.currentTime = 150;
+  q.end();
+  assert.equal(q.p.state.index, 2, "the same track");
+  assert.equal(q.p.state.time, 0, "from the start");
+  assert.equal(q.p.state.playing, true);
+  q.done();
+
+  q = quiet({ tracks: FIVE, repeat: "all" });
+  q.p.select(4);
+  q.end();
+  assert.deepEqual([q.p.state.index, q.p.state.playing], [0, true], "all: round again");
+  q.p.update({ repeat: "off" });
+  q.p.select(4);
+  q.end();
+  assert.deepEqual([q.p.state.index, q.p.state.playing], [0, false], "off: back to the start, stopped");
+  q.done();
+});
+
+test("shuffle: every track once per round, never the same one twice in a row", () => {
+  const q = quiet({ tracks: FIVE, shuffle: true, repeat: "all" });
+  q.p.play();
+  const heard = [q.p.state.index];
+  for (let i = 0; i < 24; i++) {
+    q.end();
+    heard.push(q.p.state.index);
+  }
+  for (let r = 0; r + 5 <= heard.length; r += 5) {
+    assert.deepEqual([...heard.slice(r, r + 5)].sort(), [0, 1, 2, 3, 4], `round ${r / 5 + 1} plays each once: ${heard}`);
+  }
+  assert.ok(heard.every((t, i) => i === 0 || t !== heard[i - 1]), "no repeats back to back");
+  assert.notDeepEqual(heard.slice(0, 15), [0, 1, 2, 3, 4, 0, 1, 2, 3, 4, 0, 1, 2, 3, 4], "not in order");
+
+  // next and previous walk the same order
+  const a = q.p.state.index;
+  q.$('[data-act="next"]').click();
+  const b = q.p.state.index;
+  q.$('[data-act="prev"]').click();
+  assert.equal(q.p.state.index, a);
+  assert.notEqual(a, b);
+
+  // off again: next is the track after this one in the list
+  q.p.update({ shuffle: false });
+  q.p.select(1);
+  q.$('[data-act="next"]').click();
+  assert.equal(q.p.state.index, 2);
+  q.done();
+});
+
+test("remember: the same track and moment after a reload, and the modes when they show", () => {
+  localStorage.clear();
+  let q = quiet({ tracks: FIVE, remember: true, modes: true });
+  q.p.select(3);
+  q.p.audio.currentTime = 42.7;
+  q.$('[data-act="repeat"]').click(); // all
+  q.p.pause();
+  q.done(); // the page goes away
+
+  q = quiet({ tracks: FIVE, remember: true, modes: true });
+  assert.equal(q.p.state.index, 3, "the same track");
+  assert.equal(q.$(".dp-title").textContent, "d");
+  assert.equal(q.p.state.repeat, "all", "and the repeat mode");
+  q.p.audio.dispatchEvent(new Event("loadedmetadata"));
+  assert.equal(q.p.state.time, 42, "and the moment, to the second");
+  assert.equal(q.p.state.playing, false, "without playing on its own");
+  q.done();
+
+  q = quiet({ tracks: FIVE, remember: true, repeat: "one" });
+  assert.equal(q.p.state.repeat, "one", "without the buttons, the page's own setting wins");
+  q.done();
+
+  q = quiet({ tracks: FIVE.slice(1), remember: true });
+  assert.equal(q.p.state.index, 0, "other tracks, another memory");
+  q.done();
+  q = quiet({ tracks: FIVE });
+  assert.equal(q.p.state.index, 0, "and nothing without remember");
+  q.done();
+
+  // a name keeps the memory when the tracks change
+  q = quiet({ tracks: FIVE, remember: "radio" });
+  q.p.select(2);
+  q.done();
+  q = quiet({ tracks: [...FIVE, { title: "f", src: "/music/f.mp3" }], remember: "radio" });
+  assert.equal(q.p.state.index, 2);
+  q.done();
+
+  localStorage.setItem(Object.keys(localStorage).find((k) => k.startsWith("dither-player:")), "{not json");
+  assert.doesNotThrow(() => quiet({ tracks: FIVE, remember: "radio" }).done(), "a broken memory is ignored");
+  localStorage.clear();
+});
+
+test("<dither-player> takes modes, shuffle, repeat and remember as attributes", async () => {
+  document.body.innerHTML = `<dither-player modes repeat="all" remember="mine"><a href="/a.mp3">A</a><a href="/b.mp3">B</a></dither-player>`;
+  const el = document.querySelector("dither-player");
+  await tick(10);
+  assert.equal(el.shadowRoot.querySelector(".dp-modes").hidden, false);
+  assert.equal(el.state.repeat, "all");
+  assert.equal(el.state.shuffle, false);
+  el.setAttribute("shuffle", "");
+  assert.equal(el.state.shuffle, true);
+  el.setAttribute("modes", "false");
+  assert.equal(el.shadowRoot.querySelector(".dp-modes").hidden, true);
+  el.remove();
+});
+
+test("remember: links that arrive after the player still get their place back", async () => {
+  localStorage.clear();
+  for (const attr of ["remember", 'remember="radio"']) {
+    const make = async () => {
+      document.body.innerHTML = `<dither-player ${attr} modes></dither-player>`;
+      const el = document.querySelector("dither-player");
+      await tick(5);
+      // the page is still loading: the links come after the tag
+      el.insertAdjacentHTML("beforeend", '<a href="/a.mp3">A</a><a href="/b.mp3">B</a><a href="/c.mp3">C</a>');
+      await tick(10);
+      let time = 0;
+      Object.defineProperty(el.player.audio, "currentTime", { get: () => time, set: (v) => (time = v), configurable: true });
+      Object.defineProperty(el.player.audio, "duration", { get: () => 300, configurable: true });
+      return el;
+    };
+    let el = await make();
+    el.player.select(2);
+    el.player.audio.currentTime = 95;
+    el.shadowRoot.querySelector('[data-act="repeat"]').click();
+    el.player.pause();
+    el.remove();
+
+    el = await make();
+    assert.equal(el.state.index, 2, `${attr}: the same track`);
+    assert.equal(el.state.repeat, "all", `${attr}: the same repeat`);
+    el.player.audio.dispatchEvent(new Event("loadedmetadata"));
+    assert.equal(el.state.time, 95, `${attr}: the same moment`);
+    el.remove();
+  }
+  localStorage.clear();
+});
+
+test("remember: removed before the jump (React's StrictMode does this) keeps the moment", () => {
+  localStorage.clear();
+  let q = quiet({ tracks: FIVE, remember: "strict" });
+  q.p.select(1);
+  q.p.audio.currentTime = 30;
+  q.done();
+  q = quiet({ tracks: FIVE, remember: "strict" });
+  q.done(); // mounted and unmounted at once, before the track's length was known
+  q = quiet({ tracks: FIVE, remember: "strict" });
+  q.p.audio.dispatchEvent(new Event("loadedmetadata"));
+  assert.deepEqual([q.p.state.index, q.p.state.time], [1, 30]);
+  q.done();
+  localStorage.clear();
+});
+
+test("the buttons' shuffle and repeat survive other changes", async () => {
+  document.body.innerHTML = `<dither-player modes><a href="/a.mp3">A</a><a href="/b.mp3">B</a></dither-player>`;
+  const el = document.querySelector("dither-player");
+  await tick(10);
+  el.shadowRoot.querySelector('[data-act="repeat"]').click();
+  el.shadowRoot.querySelector('[data-act="shuffle"]').click();
+  el.setAttribute("lang", "es");
+  el.setAttribute("bars", "16");
+  assert.deepEqual([el.state.repeat, el.state.shuffle], ["all", true], "an unrelated attribute leaves them");
+  el.setAttribute("repeat", "one");
+  assert.equal(el.state.repeat, "one", "changing the attribute itself still counts");
+  el.remove();
+});
+
+test("remember: a new key while the visitor is listening keeps their track", () => {
+  localStorage.clear();
+  const q = quiet({ tracks: FIVE, remember: true });
+  q.p.select(3);
+  q.p.pause();
+  q.p.update({ tracks: FIVE.slice(0, 4) }); // a filter: the key changes
+  q.p.select(1);
+  q.p.update({ tracks: FIVE }); // back: the key of the place saved at track 3
+  assert.equal(q.p.state.index, 1, "stays on the track they picked");
+  q.done();
+  localStorage.clear();
+});
+
+test("remember: a waiting moment is dropped with its track", () => {
+  localStorage.clear();
+  let q = quiet({ tracks: FIVE, remember: "x" });
+  q.p.select(2);
+  q.p.audio.currentTime = 95;
+  q.done();
+  q = quiet({ tracks: FIVE, remember: "x" });
+  assert.equal(q.p.state.index, 2);
+  q.p.update({ tracks: FIVE.slice(0, 2) }); // its track is taken off before it loaded
+  q.p.audio.dispatchEvent(new Event("loadedmetadata"));
+  assert.deepEqual([q.p.state.index, q.p.state.time], [0, 0], "the first track, from the start");
+  q.done();
+  localStorage.clear();
+});
+
+test("remember: modes pressed while a place waits for its track are kept", () => {
+  localStorage.clear();
+  let q = quiet({ tracks: FIVE, remember: "gone", modes: true });
+  q.p.select(4);
+  q.done();
+  q = quiet({ tracks: FIVE.slice(0, 3), remember: "gone", modes: true }); // that track was taken off the site
+  q.$('[data-act="repeat"]').click();
+  q.done();
+  q = quiet({ tracks: FIVE.slice(0, 3), remember: "gone", modes: true });
+  assert.equal(q.p.state.repeat, "all");
+  q.done();
+  localStorage.clear();
+});
