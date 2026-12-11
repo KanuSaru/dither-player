@@ -1,44 +1,201 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>dither-player demo</title>
-    <style>
-      body { margin: 0; padding: 32px 16px; background: #0d0d0c; color: #e7e2d6; font: 16px/1.5 system-ui, sans-serif; }
-      main { max-width: 22rem; margin: 0 auto; display: grid; gap: 1.5rem; }
-      h1 { font-size: 1.25rem; margin: 0; }
-      .box { border: 1px solid #2b2a26; background: #131312; padding: 1rem; }
-      /* the player follows these */
-      dither-player { --dp-on-ink: #0d0d0c; --dp-accent: #7390ff; --dp-muted: #918c81; --dp-line: #2b2a26; }
-      .light { background: #f4f1ea; color: #1b1a17; }
-      .light dither-player { --dp-on-ink: #f4f1ea; --dp-muted: #6c675d; --dp-line: #d8d3c7; --dp-accent: #2a4bd7; }
-      label { font-size: .875rem; }
-    </style>
-  </head>
-  <body>
-    <main>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>dither-player: a music player with a 1-bit visualizer</title>
+<meta name="description" content="A small music player for your own tracks, with a 1-bit visualizer, plus a tab for a playlist from Apple Music, Spotify, YouTube or SoundCloud.">
+<link rel="stylesheet" href="kit.css">
+<style>
+  .kit-stage.player { place-items: stretch; align-content: center; }
+  .kit-stage dither-player { width: 100%; max-width: 24rem; justify-self: center; }
+  #hero-player { --dp-on-ink: #0f0f0e; --dp-accent: #7390ff; --dp-muted: #8f8a80; --dp-line: #2e2d29; }
+  .points { display: grid; gap: 0.6rem; margin: 0; padding: 0; list-style: none; font-size: 0.9375rem; }
+  .points li { display: grid; grid-template-columns: 1.25rem 1fr; gap: 0.5rem; }
+  .points li::before { content: "▪"; color: var(--blue); }
+  .uses { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2rem; max-width: 48rem; }
+  .uses h3 { margin: 0 0 0.6rem; font: 700 1rem var(--mono); }
+  .uses p { margin-top: 0.75rem; font-size: 0.875rem; color: var(--ash); }
+</style>
+</head>
+<body>
+<header id="kit-bar"></header>
+
+<main>
+  <section class="wrap kit-hero">
+    <div class="kit-stage player">
+      <dither-player id="hero-player" artist="dither-player" modes remember="demo-hero"
+        playlist="https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M">
+        <a href="demo-loop.mp3">Demo loop</a>
+        <a href="demo-loop.mp3?again">Demo loop, again</a>
+        <a href="demo-loop.mp3?once-more">Demo loop, once more</a>
+      </dither-player>
+    </div>
+    <div class="kit-intro">
       <h1>dither-player</h1>
-      <label><input type="checkbox" id="es" /> Español</label>
-
-      <div class="box">
-        <dither-player artist="dither-player" playlist="https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M">
-          <a href="demo-loop.mp3">Demo loop</a>
-          <a href="demo-loop.mp3?again">Demo loop, again</a>
-        </dither-player>
+      <p class="kit-pitch" data-t="pitch">A small music player for your own tracks, with a 1-bit visualizer, and a second tab for a playlist you love.</p>
+      <ul class="points">
+        <li data-t="p1">Shuffle, repeat, and it remembers where you left off.</li>
+        <li data-t="p2">Lock screens and media keys work. One player sounds at a time.</li>
+        <li data-t="p3">The tracks are plain links, so it still works without JavaScript.</li>
+      </ul>
+      <div class="kit-actions">
+        <span class="kit-install"><code>npm i dither-player</code></span>
+        <a href="https://github.com/KanuSaru/dither-player">GitHub</a>
+        <a href="https://www.npmjs.com/package/dither-player">npm</a>
       </div>
+    </div>
+  </section>
 
-      <div class="box light">
-        <dither-player>
-          <a href="demo-loop.mp3">Light, one track, no playlist</a>
-        </dither-player>
+  <section class="kit-section" id="play">
+    <div class="wrap">
+      <div class="kit-head">
+        <h2><span class="n">01</span><span data-t="playTitle">Make it yours</span></h2>
+        <p class="muted" data-t="playText">Attributes for what it does, CSS variables for how it looks. Press play here and the player above stops.</p>
       </div>
-    </main>
-    <script src="../dist/dither-player.js"></script>
-    <script>
-      document.getElementById("es").addEventListener("change", (e) => {
-        document.documentElement.lang = e.target.checked ? "es" : "en";
-      });
-    </script>
-  </body>
+      <div class="kit-play">
+        <div id="controls"></div>
+        <div class="kit-preview">
+          <div class="kit-stage player" id="play-stage">
+            <dither-player id="player">
+              <a href="demo-loop.mp3">Demo loop</a>
+              <a href="demo-loop.mp3?again">Demo loop, again</a>
+              <a href="demo-loop.mp3?once-more">Demo loop, once more</a>
+            </dither-player>
+          </div>
+          <div id="code"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="kit-section">
+    <div class="wrap">
+      <div class="kit-head">
+        <h2><span class="n">02</span><span data-t="useTitle">Use it</span></h2>
+        <p class="muted" data-t="useText">Put the files on your own site: browsers mute audio from other sites when a page analyses it, so the visualizer needs them there.</p>
+      </div>
+      <div class="uses">
+        <div><h3 data-t="anyPage">Any web page</h3><div id="use-html" data-name="HTML" data-mode="html"></div></div>
+        <div><h3>React</h3><div id="use-react" data-name="React" data-mode="js"></div><p data-t="react">Put it in a layout to keep playing between pages.</p></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="kit-foot"><div class="wrap">
+  <p data-t="rights">Only share music you have the rights to. The demo loop is made for this page.</p>
+  <p><span data-t="made">Made by</span> <a href="https://erickdonado.com">Kanu</a> · MIT · <a href="https://github.com/KanuSaru/dither-player">GitHub</a> · <a href="https://www.npmjs.com/package/dither-player">npm</a></p>
+</div></footer>
+
+<script src="kit.js"></script>
+<script src="../dist/dither-player.js"></script>
+<script>
+  const T = {
+    en: {
+      title: "dither-player: a music player with a 1-bit visualizer",
+      pitch: "A small music player for your own tracks, with a 1-bit visualizer, and a second tab for a playlist you love.",
+      p1: "Shuffle, repeat, and it remembers where you left off.",
+      p2: "Lock screens and media keys work. One player sounds at a time.",
+      p3: "The tracks are plain links, so it still works without JavaScript.",
+      playTitle: "Make it yours", playText: "Attributes for what it does, CSS variables for how it looks. Press play here and the player above stops.",
+      useTitle: "Use it", useText: "Put the files on your own site: browsers mute audio from other sites when a page analyses it, so the visualizer needs them there.",
+      anyPage: "Any web page", react: "Put it in a layout to keep playing between pages.",
+      rights: "Only share music you have the rights to. The demo loop is made for this page.", made: "Made by",
+    },
+    es: {
+      title: "dither-player: un reproductor de música con visualizador de 1 bit",
+      pitch: "Un pequeño reproductor para tus propias pistas, con un visualizador de 1 bit, y una segunda pestaña para una playlist que te encanta.",
+      p1: "Aleatorio, repetir, y recuerda dónde te quedaste.",
+      p2: "Funcionan las pantallas de bloqueo y las teclas multimedia. Suena un reproductor a la vez.",
+      p3: "Las pistas son enlaces normales, así que funciona incluso sin JavaScript.",
+      playTitle: "Hazlo tuyo", playText: "Atributos para lo que hace, variables de CSS para cómo se ve. Dale play aquí y el de arriba se detiene.",
+      useTitle: "Úsalo", useText: "Pon los archivos en tu propio sitio: los navegadores silencian el audio de otros sitios cuando una página lo analiza, así que el visualizador los necesita ahí.",
+      anyPage: "Cualquier página web", react: "Ponlo en un layout para que siga sonando entre páginas.",
+      rights: "Comparte solo música de la que tengas los derechos. El loop de la demo está hecho para esta página.", made: "Hecho por",
+    },
+  };
+  Kit.bar("dither-player");
+  Kit.translate(T);
+  const $ = (id) => document.getElementById(id);
+
+  // ---- playground
+  const player = $("player");
+  const stage = $("play-stage");
+  const THEMES = [
+    { value: "night", swatch: "#e7e2d6", light: false, vars: { "--dp-on-ink": "#0f0f0e", "--dp-accent": "#7390ff", "--dp-muted": "#8f8a80", "--dp-line": "#2e2d29" }, label: { en: "Night", es: "Noche" } },
+    { value: "blue", swatch: "#7390ff", light: false, vars: { "--dp-ink": "#7390ff", "--dp-on-ink": "#0f0f0e", "--dp-accent": "#b8c4ff", "--dp-muted": "#8f8a80", "--dp-line": "#2e2d29" }, label: { en: "Blue", es: "Azul" } },
+    { value: "amber", swatch: "#e8b04f", light: false, vars: { "--dp-ink": "#e8b04f", "--dp-on-ink": "#0f0f0e", "--dp-accent": "#ffd58a", "--dp-muted": "#a38a5c", "--dp-line": "#3a3122" }, label: { en: "Amber", es: "Ámbar" } },
+    { value: "paper", swatch: "#f4f1ea", light: true, vars: { "--dp-on-ink": "#f4f1ea", "--dp-accent": "#2a4bd7", "--dp-muted": "#6c675d", "--dp-line": "#d8d3c7" }, label: { en: "Paper", es: "Papel" } },
+    { value: "riso", swatch: "#d8402f", light: true, vars: { "--dp-ink": "#d8402f", "--dp-on-ink": "#f4f1ea", "--dp-accent": "#1b1a17", "--dp-muted": "#8a5a50", "--dp-line": "#e7cfc6" }, label: { en: "Red on paper", es: "Rojo sobre papel" } },
+  ];
+  const theme = (v) => THEMES.find((x) => x.value === v);
+  let state, panel;
+  const pairs = () => [
+    ["playlist", state.playlist ? "https://open.spotify.com/playlist/…" : null],
+    ["modes", state.modes, false],
+    ["shuffle", state.shuffle, false],
+    ["repeat", state.repeat, "off"],
+    ["remember", state.remember, false],
+    ["visualizer", state.visualizer ? true : "false", true],
+    ["pixel-size", state.pixel, 3],
+    ["bars", state.bars, 12],
+  ];
+  const tracks = `
+  <a href="music/night-bus.mp3">Night bus</a>
+  <a href="music/tide.mp3">Tide</a>
+`;
+  const camel = (k) => k.replace(/-(\w)/g, (_, c) => c.toUpperCase());
+  const jsx = () =>
+    pairs()
+      .filter(([, v, def]) => v !== def && v != null && v !== false)
+      .map(([k, v]) => (v === true ? ` ${k}` : v === "false" ? ` ${camel(k)}={false}` : typeof v === "number" ? ` ${camel(k)}={${v}}` : ` ${camel(k)}="${v}"`))
+      .join("");
+  const css = () =>
+    `dither-player {\n${Object.entries(theme(state.theme).vars).map(([k, v]) => `  ${k}: ${v};`).join("\n")}\n}`;
+  function apply() {
+    // the real playlist link for the preview; the code shows a placeholder
+    const real = { playlist: state.playlist ? "https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M" : null };
+    for (const [k, v, def] of pairs()) {
+      const value = k in real ? real[k] : v;
+      if (value === def || value == null || value === false) player.removeAttribute(k);
+      else player.setAttribute(k, value === true ? "" : value);
+    }
+    const th = theme(state.theme);
+    stage.classList.toggle("light", th.light);
+    player.removeAttribute("style");
+    for (const [k, v] of Object.entries(th.vars)) player.style.setProperty(k, v);
+    panel?.refresh();
+  }
+  state = Kit.controls($("controls"), [
+    { key: "theme", label: { en: "Look", es: "Estilo" }, type: "swatches", value: "night", options: THEMES },
+    { key: "modes", label: { en: "Shuffle and repeat buttons", es: "Botones de aleatorio y repetir" }, type: "check", value: true },
+    { key: "shuffle", label: { en: "Start shuffled", es: "Empezar en aleatorio" }, type: "check", value: false },
+    { key: "repeat", label: { en: "Repeat", es: "Repetir" }, type: "select", value: "off", options: [["off", { en: "Off", es: "No" }], ["all", { en: "All tracks", es: "Todas" }], ["one", { en: "This track", es: "Esta pista" }]] },
+    { key: "remember", label: { en: "Remember where I left off", es: "Recordar dónde me quedé" }, type: "check", value: false },
+    { key: "playlist", label: { en: "A playlist tab", es: "Una pestaña de playlist" }, type: "check", value: true },
+    { key: "visualizer", label: { en: "Visualizer", es: "Visualizador" }, type: "check", value: true },
+    { key: "pixel", label: { en: "Visualizer pixel size", es: "Píxel del visualizador" }, type: "range", min: 2, max: 6, value: 3 },
+    { key: "bars", label: { en: "Visualizer height", es: "Altura del visualizador" }, type: "range", min: 6, max: 24, step: 2, value: 12 },
+  ], (s) => {
+    state = s;
+    apply();
+  });
+  panel = Kit.codePanel($("code"), [
+    { name: "HTML", mode: "html", code: () => `<dither-player${Kit.attrs(pairs())}>${tracks}</dither-player>` },
+    { name: "CSS", mode: "js", code: css },
+    { name: "React", mode: "js", code: () => `<DitherPlayer${jsx()}\n  tracks={[{ title: "Night bus", src: "/music/night-bus.mp3" }]}\n/>` },
+  ]);
+
+  // ---- use it
+  Kit.codePanel($("use-html"), `<script src="https://cdn.jsdelivr.net/npm/dither-player@1/dist/dither-player.js"><\/script>
+<dither-player modes remember playlist="https://music.apple.com/…">
+  <a href="music/night-bus.mp3">Night bus</a>
+  <a href="music/tide.mp3" data-artist="Kanu & friends">Tide</a>
+</dither-player>`);
+  Kit.codePanel($("use-react"), `import { DitherPlayer } from "dither-player/react";
+
+<DitherPlayer modes remember tracks={[{ title: "Night bus", src: "/music/night-bus.mp3" }]} />`);
+</script>
+</body>
 </html>
