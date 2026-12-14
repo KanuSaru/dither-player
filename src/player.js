@@ -23,18 +23,21 @@ const DEFAULTS = {
 };
 
 // pixel icons on a 9×9 grid
+// on a 16×16 grid: solid shapes, and lines for the two modes
 const ICONS = {
-  play: "M1 0h1v1h1v1h1v1h1v1h1v1H5v1H4v1H3v1H2v1H1z",
-  pause: "M1 0h2v9H1zM5 0h2v9H5z",
-  prev: "M0 0h2v9H0zM6 0h1v9H6V8H5V7H4V6H3V3h1V2h1V1h1z",
-  next: "M7 0h2v9H7zM1 0h1v1h1v1h1v1h1v3H4v1H3v1H2v1H1z",
-  shuffle: "M7 0h1v1H7zM0 1h2v1H0zM7 1h2v1H7zM2 2h1v1H2zM6 2h2v1H6zM3 3h1v1H3zM5 3h1v1H5zM4 4h1v1H4zM3 5h1v1H3zM5 5h1v1H5zM2 6h1v1H2zM6 6h2v1H6zM0 7h2v1H0zM7 7h2v1H7zM7 8h1v1H7z",
-  repeat: "M6 0h1v1H6zM0 1h8v1H0zM0 2h1v5H0zM6 2h1v1H6zM8 2h1v5H8zM2 6h1v1H2zM1 7h8v1H1zM2 8h1v1H2z",
+  play: { fill: "M4 2.5v11L13.5 8z" },
+  pause: { fill: "M3.5 2.5h3v11h-3zM9.5 2.5h3v11h-3z" },
+  prev: { fill: "M2.5 2.5h2v11h-2zM13.5 2.5v11L5 8z" },
+  next: { fill: "M11.5 2.5h2v11h-2zM2.5 2.5v11L11 8z" },
+  shuffle: { line: "M1.5 4.5h3l7 7h2.5M1.5 11.5h3l7-7h2.5M12 2.5l2 2-2 2M12 9.5l2 2-2 2" },
+  repeat: { line: "M2 8V5.5a1 1 0 0 1 1-1h10.5M11.5 2.5l2 2-2 2M14 8v2.5a1 1 0 0 1-1 1H2.5M4.5 9.5l-2 2 2 2" },
 };
 const REPEATS = ["off", "all", "one"];
 const cleanRepeat = (r) => (REPEATS.includes(r) ? r : "off");
-const icon = (d) =>
-  `<svg viewBox="0 0 9 9" aria-hidden="true" shape-rendering="crispEdges" fill="currentColor"><path d="${d}"/></svg>`;
+const icon = ({ fill, line }) =>
+  `<svg viewBox="0 0 16 16" aria-hidden="true">${
+    fill ? `<path fill="currentColor" d="${fill}"/>` : `<path fill="none" stroke="currentColor" stroke-width="1.5" d="${line}"/>`
+  }</svg>`;
 
 const clock = (s) =>
   !Number.isFinite(s) || s < 0 ? "0:00" : `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;

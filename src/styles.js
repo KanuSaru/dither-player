@@ -44,7 +44,7 @@ export const CSS = `
 .dp-buttons button.dp-main{border-color:${INK};box-shadow:inset 0 0 0 3em ${INK}}
 .dp-buttons button.dp-main svg{color:${ON_INK}}
 .dp-buttons button:hover{border-color:${ACCENT}}
-.dp-buttons svg{width:13px;height:13px}
+.dp-buttons svg{width:16px;height:16px}
 .dp-modes{display:flex;gap:.4rem;margin-left:auto}
 .dp-modes button{position:relative;color:${MUTED}}
 .dp-modes button[aria-pressed=true]{color:${INK};border-color:${INK}}
