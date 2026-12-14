@@ -415,3 +415,18 @@ test("remember: modes pressed while a place waits for its track are kept", () =>
   q.done();
   localStorage.clear();
 });
+
+test("a paused visualizer redraws when its color changes, and stops listening once removed", async () => {
+  document.body.innerHTML = `<dither-player><a href="/music/night-bus.mp3">Night bus</a></dither-player>`;
+  const el = document.querySelector("dither-player");
+  await tick(10);
+  const canvas = el.shadowRoot.querySelector(".dp-viz canvas");
+  let draws = 0;
+  canvas.getContext("2d").putImageData = () => draws++;
+  // the browser says the color changed with the end of the canvas's 1ms color transition
+  canvas.dispatchEvent(new Event("transitionend"));
+  assert.equal(draws, 1, "drawn again in the new color, with no music playing");
+  el.remove();
+  canvas.dispatchEvent(new Event("transitionend"));
+  assert.equal(draws, 1, "a removed player draws nothing");
+});

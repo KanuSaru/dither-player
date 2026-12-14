@@ -29,7 +29,7 @@ export const CSS = `
 .dp-tabs button[aria-selected=true]{color:${INK};border-color:${INK};box-shadow:inset 0 0 0 3em ${INK};-webkit-text-fill-color:${ON_INK}}
 .dp-panel{display:grid;grid-template-columns:minmax(0,1fr);gap:.5rem;min-width:0}
 .dp-viz{min-width:0;overflow:hidden;color:${INK};border-bottom:1px solid ${LINE};padding-bottom:2px}
-.dp-viz canvas{display:block;image-rendering:pixelated}
+.dp-viz canvas{display:block;image-rendering:pixelated;transition:color 1ms}
 .dp-now{display:grid;gap:.1rem;min-width:0}
 .dp-title{margin:0;font-weight:700;line-height:1.25;overflow-wrap:anywhere}
 .dp-time{margin:0;font-family:${MONO};font-size:.95em;line-height:1.1;color:${MUTED};font-variant-numeric:tabular-nums;white-space:pre}
