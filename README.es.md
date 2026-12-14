@@ -120,4 +120,4 @@ dither-player {
 
 ## Licencia
 
-MIT, Erick Donado. El loop de la demo en `demo/` se sintetizó para este proyecto y se puede usar libremente.
+MIT, Erick Donado. Los tres beats de `demo/`, [Easy Going Music Loop](https://freesound.org/people/Seth_Makes_Sounds/sounds/691837/), [Cinematic Lofi Beat](https://freesound.org/people/Seth_Makes_Sounds/sounds/687006/) y [Laid Back Electronic Beat](https://freesound.org/people/Seth_Makes_Sounds/sounds/716499/), son de [Seth_Makes_Sounds](https://freesound.org/people/Seth_Makes_Sounds/) en Freesound, de dominio público ([CC0](https://creativecommons.org/publicdomain/zero/1.0/)). No van en el paquete de npm.
