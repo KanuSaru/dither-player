@@ -4,7 +4,7 @@
 
 [English](README.md) · Español
 
-Escúchalo: **[radio.erickdonado.com](https://radio.erickdonado.com)**
+Escúchalo: **[radio.erickdonado.com](https://radio.erickdonado.com/es/)**
 
 Un pequeño reproductor de música para sitios personales. Tus propias pistas suenan con un visualizador de 1 bit con tramado, y una segunda pestaña opcional guarda una playlist de canciones que te gustan de Apple Music, Spotify, YouTube o SoundCloud.
 
