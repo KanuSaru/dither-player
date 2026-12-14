@@ -113,7 +113,7 @@ dither-player {
 - **Media keys and lock screens** work: play, pause, previous, next.
 - **Shuffle plays every track once per round**, never the same one twice in a row, and previous goes back the way you came.
 - **`remember` keeps the place in this browser only** (localStorage), and saves it every few seconds while playing. It never plays on its own after the reload. The shuffle and repeat buttons' settings come back too; without the buttons, the page's own `shuffle` and `repeat` win.
-- **One player sounds at a time.** With several on a page, starting one pauses the others, and the lock screen follows the one playing.
+- **One player sounds at a time.** With several on a page, starting one pauses the others, and the lock screen follows the one playing. The playlist tab counts too: using it pauses the tracks, and starting a track stops it.
 - **The tabs work from the keyboard:** Tab reaches the chosen one, and the arrow keys, Home and End switch between them.
 - It respects `prefers-reduced-motion`: the bars stay still.
 - Only share music you have the rights to.

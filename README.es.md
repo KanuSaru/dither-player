@@ -113,7 +113,7 @@ dither-player {
 - **Las teclas multimedia y las pantallas de bloqueo** funcionan: reproducir, pausar, anterior, siguiente.
 - **El aleatorio toca cada pista una vez por ronda**, nunca la misma dos veces seguidas, y "anterior" vuelve por donde viniste.
 - **`remember` guarda el lugar solo en este navegador** (localStorage), y lo guarda cada pocos segundos mientras suena. Nunca reproduce solo al recargar. También vuelven los ajustes de los botones de aleatorio y repetir; sin los botones, mandan los `shuffle` y `repeat` de la página.
-- **Suena un reproductor a la vez.** Con varios en una página, al arrancar uno se pausan los demás, y la pantalla de bloqueo sigue al que está sonando.
+- **Suena un reproductor a la vez.** Con varios en una página, al arrancar uno se pausan los demás, y la pantalla de bloqueo sigue al que está sonando. La pestaña de playlist también cuenta: usarla pausa las pistas, y arrancar una pista la detiene.
 - **Las pestañas funcionan con el teclado:** Tab llega a la elegida, y las flechas, Inicio y Fin cambian entre ellas.
 - Respeta `prefers-reduced-motion`: las barras se quedan quietas.
 - Comparte solo música sobre la que tengas los derechos.

@@ -100,6 +100,7 @@ export function createPlayer(container, options = {}) {
   let index = 0;
   let tab = opts.tab || (tracks.length || !opts.playlist ? "mine" : "faves");
   let embedOpen = false;
+  let embedUsed = false; // the playlist tab was clicked into, so it may be playing
   let shuffle = !!opts.shuffle;
   let repeat = cleanRepeat(opts.repeat);
   let order = []; // the play order: 0, 1, 2… or shuffled
@@ -214,8 +215,10 @@ export function createPlayer(container, options = {}) {
       return;
     }
     if (embedOpen) {
+      embedUsed = false; // a new embed: nobody has played it yet
       const f = document.createElement("iframe");
       f.className = "dp-embed";
+      f.dataset.service = embed.service;
       f.src = embed.src;
       f.height = String(embed.height);
       f.title = w.favesTitle;
@@ -422,6 +425,7 @@ export function createPlayer(container, options = {}) {
   on(audio, "loadedmetadata", renderTime);
   on(audio, "durationchange", renderTime);
   on(audio, "play", () => {
+    quietEmbed();
     if (active && active !== me) active.pause();
     active = me;
     claimSession();
@@ -466,7 +470,34 @@ export function createPlayer(container, options = {}) {
     setMeta();
     setHandlers(true);
   }
-  me.pause = () => audio.pause();
+  // The playlist tab is another site's player, which says nothing when it plays. A click in it
+  // (the only way to start it) moves the focus into its frame: then this player's own track and
+  // any other player stop. Its sound can only be stopped from here by taking the frame out, so
+  // it's swapped for a fresh one when a track here starts, or another player does, if it was used.
+  // (Loading it again isn't enough: a lazy frame on a hidden tab waits, and keeps playing.)
+  const embedFrame = () => ui.faves.querySelector("iframe");
+  const quietEmbed = () => {
+    const f = embedFrame();
+    if (embedUsed && f) {
+      embedUsed = false;
+      f.remove();
+      renderFaves(); // the same embed, new and quiet
+    }
+  };
+  me.pause = () => {
+    audio.pause();
+    quietEmbed();
+  };
+  const onBlur = () =>
+    setTimeout(() => {
+      const f = embedFrame();
+      if (!f || root.getRootNode().activeElement !== f) return;
+      embedUsed = true;
+      audio.pause();
+      if (active && active !== me) active.pause();
+      active = me;
+    });
+  if (typeof addEventListener !== "undefined") addEventListener("blur", onBlur);
 
   // ---- remember: the track, the moment in it, and the modes, kept in this browser
 
@@ -639,7 +670,10 @@ export function createPlayer(container, options = {}) {
     destroy() {
       save();
       destroyed = true;
-      if (typeof removeEventListener !== "undefined") removeEventListener("pagehide", onLeave);
+      if (typeof removeEventListener !== "undefined") {
+        removeEventListener("pagehide", onLeave);
+        removeEventListener("blur", onBlur);
+      }
       audio.pause();
       audio.removeAttribute("src");
       viz.destroy();

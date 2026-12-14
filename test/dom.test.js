@@ -430,3 +430,63 @@ test("a paused visualizer redraws when its color changes, and stops listening on
   canvas.dispatchEvent(new Event("transitionend"));
   assert.equal(draws, 1, "a removed player draws nothing");
 });
+
+test("the playlist tab and the tracks never sound together", async () => {
+  if (window.happyDOM?.settings) window.happyDOM.settings.disableIframePageLoading = true; // no trip to Spotify
+  const make = (title, playlist) => {
+    const box = document.createElement("div");
+    document.body.append(box);
+    const p = createPlayer(box, { tracks: [{ title, src: `/music/${title}.mp3` }], playlist });
+    let paused = true;
+    Object.defineProperty(p.audio, "paused", { get: () => paused });
+    p.audio.play = async () => { paused = false; p.audio.dispatchEvent(new Event("play")); };
+    p.audio.pause = () => { if (!paused) { paused = true; p.audio.dispatchEvent(new Event("pause")); } };
+    return { p, box };
+  };
+  const a = make("first", "https://open.spotify.com/album/abc");
+  const b = make("second");
+  a.box.querySelector('[data-tab="faves"]').click();
+  a.box.querySelector(".dp-load").click();
+  let frame = a.box.querySelector("iframe");
+  const swapped = () => {
+    const now = a.box.querySelector("iframe");
+    if (now === frame) return false;
+    assert.equal(a.box.querySelectorAll("iframe").length, 1, "the old one is gone");
+    frame = now;
+    return true;
+  };
+
+  // a click in the embed moves the focus into its frame and the window blurs
+  const clickEmbed = async () => {
+    Object.defineProperty(document, "activeElement", { get: () => frame, configurable: true });
+    window.dispatchEvent(new Event("blur"));
+    await tick(5);
+    delete document.activeElement;
+  };
+
+  a.p.play();
+  await clickEmbed();
+  assert.equal(a.p.state.playing, false, "its own track stops when the embed is used");
+  a.p.play();
+  assert.ok(swapped(), "its own track starting swaps the used embed for a quiet one");
+  assert.equal(frame.src, "https://open.spotify.com/embed/album/abc", "the same album");
+  a.p.play();
+  assert.equal(swapped(), false, "an embed nobody clicked since is left alone");
+
+  b.p.play();
+  await clickEmbed();
+  assert.equal(b.p.state.playing, false, "another player stops too");
+  b.p.play();
+  assert.ok(swapped(), "and when it starts again, the embed goes quiet");
+
+  // a blur with the focus elsewhere (another window) changes nothing
+  b.p.play();
+  window.dispatchEvent(new Event("blur"));
+  await tick(5);
+  assert.equal(b.p.state.playing, true);
+
+  a.p.destroy();
+  b.p.destroy();
+  a.box.remove();
+  b.box.remove();
+});

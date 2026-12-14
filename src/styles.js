@@ -59,6 +59,7 @@ export const CSS = `
 .dp-load{justify-self:start;font-size:.95em;background:transparent;border:1px solid ${LINE};padding:.35em .6em}
 .dp-load:hover{border-color:${ACCENT}}
 .dp-embed{display:block;width:100%;border:0}
+.dp-embed[data-service=Spotify]{border-radius:14px}
 `;
 
 /** Put the styles in the document (or the shadow root) the player lives in, once. */
