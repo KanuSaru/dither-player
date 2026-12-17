@@ -29,7 +29,7 @@ export const CSS = `
 .dp-tabs button[aria-selected=true]{color:${INK};border-color:${INK};box-shadow:inset 0 0 0 3em ${INK};-webkit-text-fill-color:${ON_INK}}
 .dp-panel{display:grid;grid-template-columns:minmax(0,1fr);gap:.5rem;min-width:0}
 .dp-viz{min-width:0;overflow:hidden;color:${INK};border-bottom:1px solid ${LINE};padding-bottom:2px}
-.dp-viz canvas{display:block;image-rendering:pixelated}
+.dp-viz canvas{display:block;image-rendering:pixelated;transition:color 1ms}
 .dp-now{display:grid;gap:.1rem;min-width:0}
 .dp-title{margin:0;font-weight:700;line-height:1.25;overflow-wrap:anywhere}
 .dp-time{margin:0;font-family:${MONO};font-size:.95em;line-height:1.1;color:${MUTED};font-variant-numeric:tabular-nums;white-space:pre}
@@ -44,7 +44,12 @@ export const CSS = `
 .dp-buttons button.dp-main{border-color:${INK};box-shadow:inset 0 0 0 3em ${INK}}
 .dp-buttons button.dp-main svg{color:${ON_INK}}
 .dp-buttons button:hover{border-color:${ACCENT}}
-.dp-buttons svg{width:13px;height:13px}
+.dp-buttons svg{width:16px;height:16px}
+.dp-modes{display:flex;gap:.4rem;margin-left:auto}
+.dp-modes button{position:relative;color:${MUTED}}
+.dp-modes button[aria-pressed=true]{color:${INK};border-color:${INK}}
+.dp-one{position:absolute;right:2px;bottom:1px;font:700 9px/1 ${MONO};display:none}
+.dp-modes button[data-mode=one] .dp-one{display:block}
 .dp-list{margin:0;padding:.35rem 0 0;list-style:none;display:grid;border-top:1px dashed ${LINE}}
 .dp-list button{width:100%;text-align:left;font-size:.875em;color:${MUTED};background:none;border:0;padding:.15rem 0}
 .dp-list button[aria-current=true]{color:inherit}
@@ -54,6 +59,7 @@ export const CSS = `
 .dp-load{justify-self:start;font-size:.95em;background:transparent;border:1px solid ${LINE};padding:.35em .6em}
 .dp-load:hover{border-color:${ACCENT}}
 .dp-embed{display:block;width:100%;border:0}
+.dp-embed[data-service=Spotify]{border-radius:14px}
 `;
 
 /** Put the styles in the document (or the shadow root) the player lives in, once. */

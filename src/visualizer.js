@@ -82,6 +82,10 @@ export function createVisualizer(canvas, size) {
         })
       : null;
   io?.observe(canvas);
+  // the ink is read as it draws; a paused player draws nothing, so a new color (a theme,
+  // a CSS variable) would wait for the music: the 1ms color transition in styles.js says when
+  const recolor = () => !frame && draw();
+  canvas.addEventListener("transitionend", recolor);
   draw();
 
   return {
@@ -103,6 +107,7 @@ export function createVisualizer(canvas, size) {
       cancelAnimationFrame(frame);
       ro?.disconnect();
       io?.disconnect();
+      canvas.removeEventListener("transitionend", recolor);
     },
   };
 }

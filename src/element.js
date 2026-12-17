@@ -7,7 +7,9 @@
 //   </dither-player>
 //
 // Attributes (all optional): playlist, artist, lang, tab, pixel-size, bars,
-// visualizer ("false" turns it off), and label-<name> to change any of the words,
+// visualizer ("false" turns it off), modes (shuffle and repeat buttons), shuffle,
+// repeat ("all" or "one"), remember (come back to the same moment after a reload;
+// a value names the memory), and label-<name> to change any of the words,
 // e.g. label-faves="Songs I like".
 
 import { createPlayer } from "./player.js";
@@ -17,7 +19,7 @@ const Base = typeof HTMLElement === "undefined" ? class {} : HTMLElement;
 const LABEL_ATTRS = Object.keys(LABELS.en).map((k) => `label-${k.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`);
 
 export class DitherPlayerElement extends Base {
-  static observedAttributes = ["playlist", "artist", "lang", "tab", "pixel-size", "bars", "visualizer", ...LABEL_ATTRS];
+  static observedAttributes = ["playlist", "artist", "lang", "tab", "pixel-size", "bars", "visualizer", "modes", "shuffle", "repeat", "remember", ...LABEL_ATTRS];
 
   connectedCallback() {
     if (!this.shadowRoot) {
@@ -40,7 +42,7 @@ export class DitherPlayerElement extends Base {
     this.player?.update(this.#options());
   }
 
-  /** The playing state: { playing, index, track, time, duration }. */
+  /** The playing state: { playing, index, track, time, duration, shuffle, repeat }. */
   get state() {
     return this.player?.state;
   }
@@ -62,6 +64,7 @@ export class DitherPlayerElement extends Base {
       const v = this.getAttribute(`label-${k.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`);
       if (v != null) labels[k] = v;
     }
+    const flag = (name) => this.hasAttribute(name) && this.getAttribute(name) !== "false";
     const num = (name, fallback) => {
       const v = Number(this.getAttribute(name));
       return Number.isFinite(v) && v > 0 ? v : fallback;
@@ -75,6 +78,11 @@ export class DitherPlayerElement extends Base {
       pixelSize: num("pixel-size", 3),
       bars: num("bars", 12),
       visualizer: this.getAttribute("visualizer") !== "false",
+      modes: flag("modes"),
+      shuffle: flag("shuffle"),
+      repeat: this.getAttribute("repeat") || "off",
+      // remember or remember="" is on; remember="name" names the memory
+      remember: this.hasAttribute("remember") && this.getAttribute("remember") !== "false" ? this.getAttribute("remember") || true : false,
       labels,
     };
   }

@@ -10,10 +10,10 @@
 import { createElement, useEffect, useRef } from "react";
 import { createPlayer } from "./player.js";
 
-export function DitherPlayer({ className, style, tracks, playlist, lang, labels, artist, visualizer, pixelSize, bars, tab }) {
+export function DitherPlayer({ className, style, tracks, playlist, lang, labels, artist, visualizer, pixelSize, bars, tab, modes, shuffle, repeat, remember }) {
   const box = useRef(null);
   const player = useRef(null);
-  const opts = { tracks, playlist, lang, labels, artist, visualizer, pixelSize, bars, tab };
+  const opts = { tracks, playlist, lang, labels, artist, visualizer, pixelSize, bars, tab, modes, shuffle, repeat, remember };
   for (const k of Object.keys(opts)) if (opts[k] === undefined) delete opts[k];
   const key = JSON.stringify(opts);
 
